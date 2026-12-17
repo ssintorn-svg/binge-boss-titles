@@ -2,6 +2,7 @@ name: Title pages (daily, Groq free tier)
 
 # Writes and reviews new title-page texts and refreshes pre-release ones on
 # Groq's free tier, then commits them to the private binge-boss repository.
+# Paused since 2026-12-17: the default mode rewrites intros instead (below).
 # Its daily content update (05:17 UTC) builds /watch/ and deploys; only texts
 # that passed review are shown (scripts/title-pages-index.cjs there).
 # Auto-publishing of title pages approved by the owner on 2026-10-15.
@@ -15,9 +16,14 @@ on:
     - cron: '23 0 * * *'
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'intros = new intros for the most searched pages (new titles paused); titles = new titles and pre-release refreshes'
+        type: choice
+        options: [intros, titles]
+        default: intros
       max_new:
-        description: 'New titles to write (budget permitting)'
-        default: '24'
+        description: 'New titles to write, or intros to rewrite (budget permitting)'
+        default: ''
 
 permissions:
   contents: write   # only for the keep-alive commit in this repository
@@ -49,12 +55,23 @@ jobs:
         with:
           python-version: '3.12'
 
+      # Since 2026-12-17, after Google dropped most title pages from its index,
+      # the schedule runs the intros mode: no new titles, new intros for the
+      # pages people search for (scripts/titles-intros.sh). Change the 'intros'
+      # fallback in MODE (and the input default) to titles to resume adding titles.
       - name: Write, review and refresh title texts
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-        run: ./scripts/titles-daily.sh "${{ github.event.inputs.max_new || '24' }}"
+          MODE: ${{ github.event.inputs.mode || 'intros' }}
+          MAX: ${{ github.event.inputs.max_new }}
+        run: |
+          if [ "$MODE" = intros ]; then
+            ./scripts/titles-intros.sh "${MAX:-30}"
+          else
+            ./scripts/titles-daily.sh "${MAX:-24}"
+          fi
 
       - name: Commit texts to the private repository
         id: commit
