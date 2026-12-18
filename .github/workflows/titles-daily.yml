@@ -2,7 +2,9 @@ name: Title pages (daily, Groq free tier)
 
 # Writes and reviews new title-page texts and refreshes pre-release ones on
 # Groq's free tier, then commits them to the private binge-boss repository.
-# Paused since 2026-12-17: the default mode rewrites intros instead (below).
+# Paused since 2026-12-17: the default mode rewrites intros instead (below),
+# and since 2026-12-18 also writes up to 20 new titles a week that the owner
+# reads before Google may index them (scripts/fresh-titles.cjs there).
 # Its daily content update (05:17 UTC) builds /watch/ and deploys; only texts
 # that passed review are shown (scripts/title-pages-index.cjs there).
 # Auto-publishing of title pages approved by the owner on 2026-10-15.
@@ -17,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'intros = new intros for the most searched pages (new titles paused); titles = new titles and pre-release refreshes'
+        description: 'intros = new intros for the most searched pages, and this week''s new titles (read before indexing); titles = the old job: new titles and pre-release refreshes'
         type: choice
         options: [intros, titles]
         default: intros
@@ -56,9 +58,10 @@ jobs:
           python-version: '3.12'
 
       # Since 2026-12-17, after Google dropped most title pages from its index,
-      # the schedule runs the intros mode: no new titles, new intros for the
-      # pages people search for (scripts/titles-intros.sh). Change the 'intros'
-      # fallback in MODE (and the input default) to titles to resume adding titles.
+      # the schedule runs the intros mode: new intros for the pages people
+      # search for, and from 2026-12-18 this week's new titles, 20 a week
+      # (scripts/titles-intros.sh). The titles mode is the old job, which added
+      # titles without a person reading them.
       - name: Write, review and refresh title texts
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
@@ -78,7 +81,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/title-descriptions.json data/title-facts.json data/title-prerelease.json data/title-ranking.json data/title-daily-report.json
+          git add data/title-descriptions.json data/title-facts.json data/title-prerelease.json data/title-ranking.json data/title-daily-report.json data/title-fresh.json
           if git diff --cached --quiet; then
             echo "No changes"
           else
