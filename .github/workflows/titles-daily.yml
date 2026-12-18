@@ -68,7 +68,7 @@ jobs:
           MAX: ${{ github.event.inputs.max_new }}
         run: |
           if [ "$MODE" = intros ]; then
-            ./scripts/titles-intros.sh "${MAX:-30}"
+            ./scripts/titles-intros.sh "${MAX:-20}"
           else
             ./scripts/titles-daily.sh "${MAX:-24}"
           fi
